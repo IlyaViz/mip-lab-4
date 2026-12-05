@@ -108,6 +108,7 @@ class GeminiLLM(BaseLLM):
         config = self._config(system, schema)
         started = time.time()
         last_error = ""
+        retried: list[str] = []
         for attempt in range(1, self.max_retries + 2):
             self._wait()
             try:
@@ -117,13 +118,15 @@ class GeminiLLM(BaseLLM):
                 self.calls.append(CallRecord(
                     name, self.model, round(time.time() - started, 2), len(system) + len(user),
                     getattr(usage, "prompt_token_count", None), getattr(usage, "candidates_token_count", None),
-                    attempt, True))
+                    attempt, True, "; ".join(retried)))
                 return result
             except ValidationError as exc:
                 last_error = f"invalid JSON: {exc.errors()[:2]}"
+                retried.append(f"attempt {attempt}: invalid JSON")
                 continue
             except Exception as exc:  # network and API errors
                 last_error = f"{type(exc).__name__}: {str(exc)[:300]}"
+                retried.append(f"attempt {attempt}: {type(exc).__name__} {str(exc)[:80]}")
                 if ("404" in str(exc) or "NOT_FOUND" in str(exc)) and self.fallbacks:
                     print(f"Model {self.model} is not available, switching to {self.fallbacks[0]}")
                     self.model = self.fallbacks.pop(0)

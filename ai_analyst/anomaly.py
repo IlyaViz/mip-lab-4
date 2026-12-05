@@ -118,8 +118,12 @@ class ChangeReport:
 
 
 def explain_change(events: pd.DataFrame, date_col: str, metric: str, period_a: tuple[str, str],
-                   period_b: tuple[str, str], dims: list[str], llm: BaseLLM) -> ChangeReport:
-    """Decompose the change of a daily metric by segments and ask the LLM to explain it."""
+                   period_b: tuple[str, str], dims: list[str], llm: BaseLLM, context: str = "") -> ChangeReport:
+    """Decompose the change of a daily metric by segments and ask the LLM to explain it.
+
+    `context` is optional background the analyst already knows (for example earlier facts);
+    it is passed to the model and its numbers also count as verified.
+    """
     if metric not in METRICS:
         raise ValueError(f"Unknown metric {metric}. Use one of: {', '.join(METRICS)}")
     missing = [d for d in dims if d not in events.columns]
@@ -127,6 +131,8 @@ def explain_change(events: pd.DataFrame, date_col: str, metric: str, period_a: t
         raise ValueError(f"Columns not found in the events table: {missing}")
     decomposition = decompose_change(events, date_col, metric, period_a, period_b, dims)
     user = prompts.CHANGE_USER.format(metric=metric, period_a=" to ".join(period_a), period_b=" to ".join(period_b),
-                                      facts=json.dumps(decomposition, ensure_ascii=False, default=str))
+                                      facts=json.dumps(decomposition, ensure_ascii=False, default=str),
+                                      context=context or "-")
     explanation = llm.generate(prompts.CHANGE_SYSTEM, user, ChangeExplanation, "explain_change")
-    return ChangeReport(decomposition, explanation, check_numbers(texts_of(explanation), decomposition))
+    check = check_numbers(texts_of(explanation), [decomposition, context])
+    return ChangeReport(decomposition, explanation, check)

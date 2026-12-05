@@ -35,6 +35,12 @@ def test_check_numbers_flags_invented_values():
     assert result.checked == 4 and result.verified == 3 and result.unverified == ["12,345"]
 
 
+def test_check_numbers_checks_dates_and_ignores_sign():
+    facts = {"first": "2024-04-05", "last": "2024-04-18", "change": -9501.57}
+    result = check_numbers(["Activities cover 2024-04-05 to 2024-01-18, users decreased by 9,501.57"], facts)
+    assert result.checked == 3 and result.unverified == ["2024-01-18"]
+
+
 def test_check_code_blocks_unsafe_operations():
     for code in ["import os\nresult = 1", "result = open('x').read()", "result = payments.to_csv('x.csv')",
                  "result = payments.__class__", "result = payments.query('amount_usd > 0')", "x = 1"]:

@@ -9,7 +9,8 @@ the iteration changed.
 NUMBERS_RULE = (
     "Use only numbers that appear in the FACTS. Copy them as they are written there "
     "(you may round them). Never calculate new numbers, never estimate, never invent "
-    "figures. If a number you need is not in the FACTS, describe the effect in words."
+    "figures. If a number you need is not in the FACTS, describe the effect in words. "
+    "Copy dates exactly in the YYYY-MM-DD form used in the FACTS."
 )
 
 ANALYST_ROLE = (
@@ -30,7 +31,11 @@ Rules:
 - Separate real data quality problems (duplicates, broken keys, impossible values,
   gaps in time coverage) from normal properties of the data (skewed money columns,
   many sessions per user).
-- Severity: high = breaks a metric if ignored, medium = needs a decision, low = cosmetic.
+- Judge severity by how many rows are affected and which metric it would break:
+  high = breaks a metric if ignored, medium = needs a decision, low = cosmetic.
+  A problem in less than 0.1% of a table's rows is low unless it breaks a key.
+- Look at every column, including extreme values (very long sessions, very large counters)
+  and empty values in dictionary tables.
 - Give at most 8 issues and at most 5 first insights."""
 
 EDA_USER = """<PROFILE>
@@ -60,6 +65,8 @@ Rules:
   collection could produce this pattern), not a restatement of the observation.
 - How to check: name the concrete data cut or experiment that would confirm or reject it.
 - Prefer patterns with business impact: revenue, conversion to payment, retention, activity.
+- Look at segment sizes. If a segment has fewer than 1,000 active users, say that the
+  difference may be noise and lower the impact.
 - Do not repeat the same idea twice. Order hypotheses from highest to lowest impact.
 
 Good observation (shape only): "<segment A> converts to payment at <x>% versus <y>% for <segment B> (F6)."
@@ -93,7 +100,9 @@ Rules for the code:
 - No imports, no file or network access, no printing, no plots.
 - Store the final answer in a variable named `result` (a DataFrame, a Series or a single value).
   Give result columns clear English names and sort tables in a meaningful order.
-- Keep the code short and readable, one step per line where possible.
+- Keep the code short and readable. One statement per line, never join statements with semicolons.
+- Respect every time filter in the question. "In the data period" means the period given in <NOTES>.
+- Reset the index of the final table (reset_index(drop=True) after sorting).
 
 If the question cannot be answered with these tables (the data does not exist,
 the question is empty, unclear or asks to change or delete data), set can_answer
@@ -144,11 +153,15 @@ in both periods, its own change and its contribution to the total change
 
 Rules:
 - {NUMBERS_RULE}
+- Express contributions as a percent of the total change (contribution 0.21 = 21% of the change).
 - Name the segments with the largest contribution in each dimension.
+- A segment that is empty in period A and appears in period B (for example new A/B groups)
+  points to a change in the product or in tracking, not to user behaviour. Say so.
 - Decide whether the change is broad (most segments moved the same way, roughly in
   proportion to their size) or concentrated (one or two segments explain most of it).
-- Give one most likely cause as a hypothesis, clearly marked as a hypothesis,
-  and 2-4 concrete next checks.
+- Give one most likely cause as a hypothesis. It must be a mechanism (end of a campaign,
+  a release, a tracking change, users from a spike not coming back), not a restatement of the
+  numbers. Use <CONTEXT> if it is given. Add 2-4 concrete next checks.
 - Do not claim causality the data cannot show."""
 
 CHANGE_USER = """Metric: {metric}
@@ -159,6 +172,10 @@ Period B: {period_b}
 {facts}
 </DECOMPOSITION>
 
+<CONTEXT>
+{context}
+</CONTEXT>
+
 Explain what drove the change."""
 
 # 5. Executive summary -------------------------------------------------------------
@@ -166,7 +183,7 @@ SUMMARY_SYSTEM = f"""You write executive summaries for a {{audience}} of a mobil
 
 Rules:
 - {NUMBERS_RULE}
-- At most 120 words in total. Plain business language, no analytics jargon.
+- At most 100 words in total (count them). Plain business language, no analytics jargon.
 - Structure: a one-sentence headline, up to 3 bullet points on what happened,
   one sentence on why it matters, up to 3 concrete next steps.
 - If the input contains hypotheses, present them as hypotheses, not as facts.

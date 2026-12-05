@@ -44,7 +44,7 @@ class NumberCheck:
         return 1.0 if self.checked == 0 else self.verified / self.checked
 
     def summary(self) -> str:
-        line = f"{self.verified}/{self.checked} numbers found in the facts"
+        line = f"{self.verified}/{self.checked} numbers and dates found in the facts"
         if self.unverified:
             line += f"; not found: {', '.join(self.unverified[:10])}"
         return line
@@ -95,20 +95,49 @@ def known_numbers(facts: Any) -> list[float]:
 
 
 def _matches(number: Number, known: list[float]) -> bool:
+    # the sign is often said in words ("decreased by 9,501"), so compare absolute values
     for value in known:
         for candidate in (value, value * 100, value / 100):
-            if abs(number.value - candidate) <= number.tolerance + 1e-6 * abs(candidate):
-                return True
-            # "-35%" written for a fact of -0.35 or 35 is still the same number
-            if abs(abs(number.value) - abs(candidate)) <= number.tolerance and number.text.endswith("%"):
+            if abs(abs(number.value) - abs(candidate)) <= number.tolerance + 1e-6 * abs(candidate):
                 return True
     return False
 
 
+def extract_dates(text: str) -> list[str]:
+    return [m.group(0)[:10] for m in _DATE.finditer(text or "")]
+
+
+def known_dates(facts: Any) -> set[str]:
+    dates: set[str] = set()
+
+    def walk(obj):
+        if hasattr(obj, "isoformat") and not isinstance(obj, str):
+            dates.add(obj.isoformat()[:10])
+        elif isinstance(obj, str):
+            dates.update(extract_dates(obj))
+        elif isinstance(obj, dict):
+            for key, value in obj.items():
+                walk(key)
+                walk(value)
+        elif isinstance(obj, (list, tuple)):
+            for value in obj:
+                walk(value)
+    walk(facts)
+    return dates
+
+
 def check_numbers(texts: Iterable[str], facts: Any) -> NumberCheck:
+    """Check numbers and dates (YYYY-MM-DD) written by the model against the facts it was given."""
     known = known_numbers(facts)
+    dates = known_dates(facts)
     result = NumberCheck()
     for text in texts:
+        for date in extract_dates(text or ""):
+            result.checked += 1
+            if date in dates:
+                result.verified += 1
+            else:
+                result.unverified.append(date)
         for number in extract_numbers(text or ""):
             result.checked += 1
             if _matches(number, known):

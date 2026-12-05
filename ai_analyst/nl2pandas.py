@@ -55,6 +55,7 @@ class AskResult:
     error: str = ""
     attempts: int = 0
     warnings: list[str] = field(default_factory=list)
+    failed: list[dict] = field(default_factory=list)  # earlier attempts: code and error
 
     @property
     def ok(self) -> bool:
@@ -65,6 +66,8 @@ class AskResult:
         if not self.can_answer:
             lines.append(f"**Cannot answer:** {self.reason}")
             return "\n".join(lines)
+        for i, fail in enumerate(self.failed, start=1):
+            lines += [f"*Attempt {i} failed with `{fail['error'].splitlines()[-1]}`, the error was sent back to the model.*"]
         lines += [f"**Explanation:** {self.explanation}", "", "```python", self.code, "```"]
         if self.error:
             lines.append(f"**Error after {self.attempts} attempt(s):** `{self.error}`")
@@ -162,6 +165,7 @@ def ask(question: str, tables: dict[str, pd.DataFrame], llm: BaseLLM, notes: str
             out.error = _short_error(exc)
             if attempt == max_attempts:
                 break
+            out.failed.append({"code": out.code, "error": out.error})
             fix_user = prompts.ASK_FIX_USER.format(question=question, code=out.code, error=out.error, schema=schema)
             fixed = llm.generate(prompts.ASK_SYSTEM, fix_user, CodeAnswer, "ask_fix")
             if not fixed.can_answer or not fixed.code.strip():

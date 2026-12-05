@@ -12,6 +12,9 @@ from .llm import BaseLLM
 from .verify import NumberCheck, check_numbers, texts_of
 
 
+WORD_LIMIT = 120
+
+
 class ExecSummary(BaseModel):
     headline: str
     what_happened: list[str] = Field(description="Up to 3 short bullet points")
@@ -29,7 +32,8 @@ class SummaryReport:
         s = self.summary
         lines = [f"**{s.headline}**", ""] + [f"- {x}" for x in s.what_happened]
         lines += ["", f"Why it matters: {s.why_it_matters}", "", "Next steps:"] + [f"{i}. {x}" for i, x in enumerate(s.next_steps, 1)]
-        lines += ["", f"*{self.words} words. Number check: {self.number_check.summary()}*"]
+        limit = "" if self.words <= WORD_LIMIT else f" (over the {WORD_LIMIT}-word limit)"
+        lines += ["", f"*{self.words} words{limit}. Number check: {self.number_check.summary()}*"]
         return "\n".join(lines)
 
 
