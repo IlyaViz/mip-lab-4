@@ -13,6 +13,8 @@ from .verify import NumberCheck, check_numbers, texts_of
 
 
 WORD_LIMIT = 120
+SHORTEN = ("\n\nYour previous summary had {words} words, which is too long. Write it again in at most 100 words: "
+           "shorter bullets, keep only the most important numbers.")
 
 
 class ExecSummary(BaseModel):
@@ -44,6 +46,13 @@ def executive_summary(metrics: Any, llm: BaseLLM, audience: str = "product manag
     system = prompts.SUMMARY_SYSTEM.format(audience=audience)
     user = prompts.SUMMARY_USER.format(facts=json.dumps(metrics, ensure_ascii=False, default=str))
     summary = llm.generate(system, user, ExecSummary, "executive_summary")
-    texts = texts_of(summary)
-    words = sum(len(t.split()) for t in texts)
-    return SummaryReport(summary, check_numbers(texts, metrics), words)
+    words = _count_words(summary)
+    if words > WORD_LIMIT:  # one more try with the exact word count, like a human editor would ask
+        retry = user + SHORTEN.format(words=words)
+        summary = llm.generate(system, retry, ExecSummary, "executive_summary_shorten")
+        words = _count_words(summary)
+    return SummaryReport(summary, check_numbers(texts_of(summary), metrics), words)
+
+
+def _count_words(summary: ExecSummary) -> int:
+    return sum(len(t.split()) for t in texts_of(summary))

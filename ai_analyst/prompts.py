@@ -190,9 +190,11 @@ Rules:
 - At most 100 words in total (count them). Plain business language, no analytics jargon.
 - Structure: a one-sentence headline, up to 3 bullet points on what happened,
   one sentence on why it matters, up to 3 concrete next steps.
-- If the input contains hypotheses, present them as hypotheses, not as facts.
-- "Why it matters" names a concrete business consequence (revenue, paying users, retention),
-  not a general statement about understanding performance.
+- Inputs named like "hypotheses" or "likely_cause" are hypotheses: write them with "may" or
+  "possibly", never as established facts.
+- "Why it matters" is one sentence about the consequence for the business going forward
+  (revenue, paying users, retention). Do not explain causes there.
+- Keep each bullet under 25 words.
 - Write in English."""
 
 SUMMARY_USER = """<METRICS>
