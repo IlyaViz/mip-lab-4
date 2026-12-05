@@ -159,8 +159,8 @@ def ask(question: str, tables: dict[str, pd.DataFrame], llm: BaseLLM, notes: str
     if not question:
         return AskResult(question, False, reason="The question is empty.")
     schema = describe_tables(tables)
-    user = prompts.ASK_USER.format(schema=schema, relations=describe_relations(tables),
-                                   notes=notes or "-", question=question)
+    relations = describe_relations(tables)
+    user = prompts.ASK_USER.format(schema=schema, relations=relations, notes=notes or "-", question=question)
     answer = llm.generate(prompts.ASK_SYSTEM, user, CodeAnswer, "ask")
     out = AskResult(question, answer.can_answer, tidy_code(answer.code.strip()), answer.explanation, answer.reason)
     if not answer.can_answer or not out.code:
@@ -178,7 +178,8 @@ def ask(question: str, tables: dict[str, pd.DataFrame], llm: BaseLLM, notes: str
             if attempt == max_attempts:
                 break
             out.failed.append({"code": out.code, "error": out.error})
-            fix_user = prompts.ASK_FIX_USER.format(question=question, code=out.code, error=out.error, schema=schema)
+            fix_user = prompts.ASK_FIX_USER.format(question=question, code=out.code, error=out.error, schema=schema,
+                                                   relations=relations, notes=notes or "-")
             fixed = llm.generate(prompts.ASK_SYSTEM, fix_user, CodeAnswer, "ask_fix")
             if not fixed.can_answer or not fixed.code.strip():
                 break

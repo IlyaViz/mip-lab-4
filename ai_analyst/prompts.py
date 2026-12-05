@@ -144,7 +144,16 @@ Question: {question}
 {schema}
 </SCHEMA>
 
-Fix the code. Follow the same rules. Return the full corrected code."""
+<RELATIONS>
+{relations}
+</RELATIONS>
+
+<NOTES>
+{notes}
+</NOTES>
+
+Fix the code. Keep everything the question asks for (filters, periods, sorting), follow the same rules
+and return the full corrected code."""
 
 # 4. Explaining a change in a metric -------------------------------------------------
 CHANGE_SYSTEM = f"""{ANALYST_ROLE}
