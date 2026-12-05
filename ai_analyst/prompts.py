@@ -27,7 +27,10 @@ key checks between tables. Your job is to interpret it, not to recompute it.
 
 Rules:
 - {NUMBERS_RULE}
-- An issue must point to a specific table and column and quote the evidence from the profile.
+- An issue must point to a table and a column that exist in the profile (use "-" for a
+  table-level issue) and quote the evidence from the profile.
+- For id columns, is_unique = false is normal in event tables (many rows per user);
+  it is a problem only in a table where one row per id is expected.
 - Separate real data quality problems (duplicates, broken keys, impossible values,
   gaps in time coverage) from normal properties of the data (skewed money columns,
   many sessions per user).
@@ -148,12 +151,13 @@ CHANGE_SYSTEM = f"""{ANALYST_ROLE}
 
 You receive a decomposition of a metric change between two periods, computed with
 pandas. For each dimension (platform, country, ...) it shows each segment's value
-in both periods, its own change and its contribution to the total change
-(segment change divided by total change; contributions of one dimension sum to 1).
+in both periods, its own change and contribution_pct: the share of the total change
+it explains, in percent (contributions of one dimension sum to 100).
 
 Rules:
 - {NUMBERS_RULE}
-- Express contributions as a percent of the total change (contribution 0.21 = 21% of the change).
+- Quote contributions as percents, e.g. "explains 21% of the drop". Describe a decrease in words
+  ("fell by 1,986.86") instead of writing a negative number after "decreased by".
 - Name the segments with the largest contribution in each dimension.
 - A segment that is empty in period A and appears in period B (for example new A/B groups)
   points to a change in the product or in tracking, not to user behaviour. Say so.
@@ -187,6 +191,8 @@ Rules:
 - Structure: a one-sentence headline, up to 3 bullet points on what happened,
   one sentence on why it matters, up to 3 concrete next steps.
 - If the input contains hypotheses, present them as hypotheses, not as facts.
+- "Why it matters" names a concrete business consequence (revenue, paying users, retention),
+  not a general statement about understanding performance.
 - Write in English."""
 
 SUMMARY_USER = """<METRICS>

@@ -41,7 +41,11 @@ def profile_column(series: pd.Series, name: str, rows: int) -> dict:
             "unique": int(series.nunique(dropna=True))}
     values = series.dropna()
     if kind == "id":
-        info["repeated_values"] = int(len(values) - info["unique"])
+        info["is_unique"] = bool(info["unique"] == len(values))
+        if info["unique"] <= 20:  # a code of a small dictionary: show how often each value occurs
+            top = values.value_counts().head(5)
+            info["top_values"] = [{"value": str(v), "count": int(c), "pct": _round(100 * c / len(values))}
+                                  for v, c in top.items()]
     elif kind == "numeric" and len(values):
         q1, median, q3 = values.quantile([0.25, 0.5, 0.75])
         iqr = q3 - q1
@@ -140,6 +144,7 @@ class EDAReport:
     table: pd.DataFrame
     interpretation: EDAInterpretation
     number_check: NumberCheck
+    unknown_columns: list[str]
 
     def to_markdown(self) -> str:
         r = self.interpretation
@@ -148,8 +153,20 @@ class EDAReport:
             lines.append(f"- [{i.severity}] `{i.table}.{i.column}`: {i.issue} Evidence: {i.evidence} Action: {i.action}")
         lines += ["", "**First insights**"] + [f"- {x}" for x in r.first_insights]
         lines += ["", "**Questions for the data owner**"] + [f"- {x}" for x in r.questions_for_data_owner]
-        lines += ["", f"*Number check: {self.number_check.summary()}*"]
+        lines += ["", f"*Number check: {self.number_check.summary()}. Table and column names not found in the data: "
+                  f"{', '.join(self.unknown_columns) or 'none'}.*"]
         return "\n".join(lines)
+
+
+def _unknown_columns(interpretation: EDAInterpretation, profile: dict) -> list[str]:
+    columns = {t["table"]: {c["column"] for c in t["column_profiles"]} for t in profile["tables"]}
+    unknown = []
+    for issue in interpretation.issues:
+        if issue.table not in columns:
+            unknown.append(issue.table)
+        elif issue.column not in columns[issue.table] and issue.column.strip() not in ("-", ""):
+            unknown.append(f"{issue.table}.{issue.column}")
+    return unknown
 
 
 def auto_eda(data: Union[pd.DataFrame, dict[str, pd.DataFrame]], llm: BaseLLM) -> EDAReport:
@@ -161,4 +178,4 @@ def auto_eda(data: Union[pd.DataFrame, dict[str, pd.DataFrame]], llm: BaseLLM) -
     user = prompts.EDA_USER.format(profile=json.dumps(profile, ensure_ascii=False, default=str))
     interpretation = llm.generate(prompts.EDA_SYSTEM, user, EDAInterpretation, "auto_eda")
     check = check_numbers(texts_of(interpretation), profile)
-    return EDAReport(profile, profile_frame(profile), interpretation, check)
+    return EDAReport(profile, profile_frame(profile), interpretation, check, _unknown_columns(interpretation, profile))

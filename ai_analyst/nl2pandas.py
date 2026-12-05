@@ -134,6 +134,17 @@ def run_code(code: str, tables: dict[str, pd.DataFrame]) -> Any:
     return scope["result"]
 
 
+def tidy_code(code: str) -> str:
+    """Put every statement on its own line (the model sometimes joins them with ';')."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code
+    if all(";" not in line for line in code.splitlines()):
+        return code
+    return "\n".join(ast.unparse(statement) for statement in tree.body)
+
+
 def _short_error(exc: BaseException) -> str:
     text = "".join(traceback.format_exception_only(type(exc), exc)).strip()
     return text[-600:]
@@ -150,7 +161,7 @@ def ask(question: str, tables: dict[str, pd.DataFrame], llm: BaseLLM, notes: str
     user = prompts.ASK_USER.format(schema=schema, relations=describe_relations(tables),
                                    notes=notes or "-", question=question)
     answer = llm.generate(prompts.ASK_SYSTEM, user, CodeAnswer, "ask")
-    out = AskResult(question, answer.can_answer, answer.code.strip(), answer.explanation, answer.reason)
+    out = AskResult(question, answer.can_answer, tidy_code(answer.code.strip()), answer.explanation, answer.reason)
     if not answer.can_answer or not out.code:
         out.can_answer = False
         out.reason = out.reason or "The model returned no code."
@@ -170,7 +181,7 @@ def ask(question: str, tables: dict[str, pd.DataFrame], llm: BaseLLM, notes: str
             fixed = llm.generate(prompts.ASK_SYSTEM, fix_user, CodeAnswer, "ask_fix")
             if not fixed.can_answer or not fixed.code.strip():
                 break
-            out.code, out.explanation = fixed.code.strip(), fixed.explanation
+            out.code, out.explanation = tidy_code(fixed.code.strip()), fixed.explanation
     if out.error == "" and out.result is not None:
         frame = _as_frame(out.result)
         if frame.empty:

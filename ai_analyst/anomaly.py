@@ -67,7 +67,7 @@ def decompose_change(events: pd.DataFrame, date_col: str, metric: str, period_a:
         table = pd.DataFrame({"value_a": a, "value_b": b}).fillna(0)
         table["change"] = table["value_b"] - table["value_a"]
         table["change_pct"] = (100 * table["change"] / table["value_a"].where(table["value_a"] > 0)).round(1)
-        table["contribution"] = (table["change"] / delta).round(3) if delta else 0.0
+        table["contribution_pct"] = (100 * table["change"] / delta).round(1) if delta else 0.0
         table["share_a_pct"] = (100 * table["value_a"] / total_a).round(1)
         table = table.reindex(table["change"].abs().sort_values(ascending=False).index)
         shown = table.head(top)
@@ -76,7 +76,7 @@ def decompose_change(events: pd.DataFrame, date_col: str, metric: str, period_a:
         if len(rest):
             rows.append({"segment": f"other ({len(rest)} segments)", "value_a": round(rest["value_a"].sum(), 2),
                          "value_b": round(rest["value_b"].sum(), 2), "change": round(rest["change"].sum(), 2),
-                         "change_pct": None, "contribution": round(rest["change"].sum() / delta, 3) if delta else 0.0,
+                         "change_pct": None, "contribution_pct": round(100 * rest["change"].sum() / delta, 1) if delta else 0.0,
                          "share_a_pct": round(100 * rest["value_a"].sum() / total_a, 1)})
         same_direction = table.loc[table["change"] * delta > 0, "value_a"].sum() / table["value_a"].sum()
         result["dimensions"][dim] = {"segments": rows,
