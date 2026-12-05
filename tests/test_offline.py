@@ -118,6 +118,20 @@ def test_summary_counts_words_and_checks_numbers():
     assert report.number_check.unverified == ["99"] and report.number_check.checked == 3
 
 
+def test_summary_is_shortened_when_too_long():
+    long = {"headline": "word " * 70, "what_happened": ["word " * 70], "why_it_matters": "x", "next_steps": ["y"]}
+    short = {"headline": "Revenue was $44.5.", "what_happened": ["6 payments."], "why_it_matters": "x", "next_steps": ["y"]}
+    replies = iter([long, short])
+    llm = ScriptedLLM(lambda n, u: next(replies))
+    report = executive_summary({"revenue": 44.5}, llm)
+    assert [c.name for c in llm.calls] == ["executive_summary", "executive_summary_shorten"] and report.words < 120
+
+
+def test_markdown_escapes_money_outside_code():
+    from ai_analyst.markdown import escape_dollars
+    assert escape_dollars("$2 and $3\n```\nx = '$'\n```") == "\\$2 and \\$3\n```\nx = '$'\n```"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

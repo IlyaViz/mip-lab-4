@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from . import prompts
 from .llm import BaseLLM
+from .markdown import escape_dollars
 from .verify import NumberCheck, check_numbers, texts_of
 
 
@@ -155,7 +156,7 @@ class EDAReport:
         lines += ["", "**Questions for the data owner**"] + [f"- {x}" for x in r.questions_for_data_owner]
         lines += ["", f"*Number check: {self.number_check.summary()}. Table and column names not found in the data: "
                   f"{', '.join(self.unknown_columns) or 'none'}.*"]
-        return "\n".join(lines)
+        return escape_dollars("\n".join(lines))
 
 
 def _unknown_columns(interpretation: EDAInterpretation, profile: dict) -> list[str]:

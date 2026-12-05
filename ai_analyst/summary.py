@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from . import prompts
 from .llm import BaseLLM
+from .markdown import escape_dollars
 from .verify import NumberCheck, check_numbers, texts_of
 
 
@@ -36,7 +37,7 @@ class SummaryReport:
         lines += ["", f"Why it matters: {s.why_it_matters}", "", "Next steps:"] + [f"{i}. {x}" for i, x in enumerate(s.next_steps, 1)]
         limit = "" if self.words <= WORD_LIMIT else f" (over the {WORD_LIMIT}-word limit)"
         lines += ["", f"*{self.words} words{limit}. Number check: {self.number_check.summary()}*"]
-        return "\n".join(lines)
+        return escape_dollars("\n".join(lines))
 
 
 def executive_summary(metrics: Any, llm: BaseLLM, audience: str = "product manager") -> SummaryReport:

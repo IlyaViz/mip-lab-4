@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from . import prompts
 from .llm import BaseLLM
+from .markdown import escape_dollars
 
 FORBIDDEN_NAMES = {"eval", "exec", "compile", "open", "input", "globals", "locals", "vars", "getattr",
                    "setattr", "delattr", "__import__", "breakpoint", "exit", "quit", "os", "sys",
@@ -65,7 +66,7 @@ class AskResult:
         lines = [f"**Question:** {self.question}"]
         if not self.can_answer:
             lines.append(f"**Cannot answer:** {self.reason}")
-            return "\n".join(lines)
+            return escape_dollars("\n".join(lines))
         for i, fail in enumerate(self.failed, start=1):
             lines += [f"*Attempt {i} failed with `{fail['error'].splitlines()[-1]}`, the error was sent back to the model.*"]
         lines += [f"**Explanation:** {self.explanation}", "", "```python", self.code, "```"]
@@ -75,7 +76,7 @@ class AskResult:
             lines.append(f"**Result** (attempts: {self.attempts}):")
             lines.append(_as_frame(self.result).head(max_rows).to_markdown())
         lines += [f"*Warning: {w}*" for w in self.warnings]
-        return "\n".join(lines)
+        return escape_dollars("\n".join(lines))
 
 
 def _as_frame(value: Any) -> pd.DataFrame:

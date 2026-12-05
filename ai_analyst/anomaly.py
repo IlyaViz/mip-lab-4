@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from . import prompts
 from .llm import BaseLLM
+from .markdown import escape_dollars
 from .verify import NumberCheck, check_numbers, texts_of
 
 METRICS = {
@@ -114,7 +115,7 @@ class ChangeReport:
         lines += ["", f"**Likely cause (hypothesis):** {e.likely_cause}", "", "**Next checks**"]
         lines += [f"- {c}" for c in e.next_checks]
         lines += ["", f"*Number check: {self.number_check.summary()}*"]
-        return "\n".join(lines)
+        return escape_dollars("\n".join(lines))
 
 
 def explain_change(events: pd.DataFrame, date_col: str, metric: str, period_a: tuple[str, str],

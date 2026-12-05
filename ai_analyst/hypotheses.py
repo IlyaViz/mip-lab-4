@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from . import prompts
 from .facts import Fact
 from .llm import BaseLLM
+from .markdown import escape_dollars
 from .verify import NumberCheck, check_numbers
 
 
@@ -50,10 +51,10 @@ class HypothesesReport:
             lines.append(f"- Observation: {h.observation}")
             lines.append(f"- Possible cause: {h.possible_cause}")
             lines.append(f"- How to check: {h.how_to_check}")
-        lines.append("")
+            lines.append("")
         lines.append(f"*Number check: {self.number_check.summary()}. Unknown fact ids: "
                      f"{', '.join(self.unknown_fact_ids) or 'none'}.*")
-        return "\n".join(lines)
+        return escape_dollars("\n".join(lines))
 
 
 def _facts_json(facts: list[Fact]) -> str:
