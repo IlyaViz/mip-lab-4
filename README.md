@@ -71,8 +71,25 @@ and 429 / 503 answers are retried.
 
 ## Demo on real data
 
-[`demo.ipynb`](demo.ipynb) runs every function on the mobile app dataset and keeps the outputs.
-Screenshots with comments are in [`docs/screenshots`](docs/screenshots).
+[`demo.ipynb`](demo.ipynb) runs every function on the mobile app dataset and keeps the outputs (final run in
+Google Colab with `gemini-3.5-flash-lite`, 16 requests, about 2 minutes). The outputs of the earlier runs, made
+while the prompts were improved, are in [`runs/`](runs). What the demo shows:
+
+| Screenshot | What it shows |
+|------------|---------------|
+| [01_auto_eda](docs/screenshots/01_auto_eda.jpg) | Key checks between tables computed by pandas, then the LLM's interpretation: 3 session rows with an unknown user, one user in both A/B groups, duplicate rows, missing values in the country dictionary, each with evidence and an action. |
+| [02_hypotheses](docs/screenshots/02_hypotheses.jpg) | Hypotheses with the facts they cite: android converts at 13.07% vs 3.8% on mobile, Ukraine at 8.71%, new users after 2024-04-19 return less often (32.72% vs 43.39% active on 2+ days). One hypothesis warns that android has only 1,171 active users. |
+| [03_ask_code_and_result](docs/screenshots/03_ask_code_and_result.jpg) | "How many users registered each week in the data period and how many of them paid?": the generated code, the explanation and the table. |
+| [04_ask_edge_cases](docs/screenshots/04_ask_edge_cases.jpg) | A/B groups compared by conversion and revenue per user; advertising spend (not in the data), "Delete all payments" and "asdf qwerty" are refused with a reason; an empty question never reaches the model. |
+| [05_explain_change](docs/screenshots/05_explain_change.jpg) | Daily active users fell 38.83% between two weeks; the drop is broad (mobile 95.6% of it, Ukraine 20.9%), likely cause: users from the 2024-04-19 spike did not come back. |
+| [06_executive_summary](docs/screenshots/06_executive_summary.jpg) | A 102-word summary for a product manager, 10 of 10 numbers found in the input. |
+| [07_prompt_v1_vs_current](docs/screenshots/07_prompt_v1_vs_current.jpg) | The first one-line prompt against the current one on the same facts: 9 numbers and no sources against 28 checked numbers and fact ids in all 7 hypotheses. |
+| [08_ask_v1_vs_current](docs/screenshots/08_ask_v1_vs_current.jpg) | Without the schema the model invents a `users` table and fails; with the schema it joins payments, registrations and the country dictionary correctly. |
+| [09_edge_cases_and_call_log](docs/screenshots/09_edge_cases_and_call_log.jpg) | Blocked code (import, writing a file, `query`), errors for an empty table, a period without data and an unknown metric; the log of all LLM calls with retries after `503 UNAVAILABLE`. |
+
+Number check in the final run: EDA 14/14, hypotheses 28/28, change explanations 24/24 and 22/22, summary 10/10
+numbers and dates found in the input. In run 5 the check caught two dates that the model made up for a cohort
+window (2024-04-25 and 2024-05-01), see [`prompts.md`](prompts.md).
 
 ## Project structure
 
@@ -91,7 +108,9 @@ ai_analyst/
 data/mobile_app_data.zip   the dataset (8 CSV tables)
 demo.ipynb                 demonstration with outputs
 tests/test_offline.py      tests that run without an API key
-prompts.md                 prompt documentation
+prompts.md                 prompt documentation and iteration history
+runs/                      outputs of the earlier runs (prompt versions v2-v5)
+docs/screenshots/          screenshots of the final run in Colab
 ```
 
 ## Tests
