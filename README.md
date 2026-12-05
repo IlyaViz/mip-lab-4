@@ -38,7 +38,8 @@ is described in [`prompts.md`](prompts.md).
 
 1. Get a free Gemini API key: open [Google AI Studio](https://aistudio.google.com/apikey), sign in and press **Create API key**.
 2. Open [`demo.ipynb`](demo.ipynb) in Colab: File > Open notebook > GitHub, paste `IlyaViz/mip-lab-4`.
-3. In Colab press the key icon on the left (**Secrets**), add a secret named `GEMINI_API_KEY` with your key
+3. In Colab press the key icon on the left (**Secrets**) and add the key: either **Gemini API keys > Import key**
+   (it is saved as `GOOGLE_API_KEY`) or **Add new secret** named `GEMINI_API_KEY`;
    and switch on **Notebook access**.
 4. Runtime > Run all. The first cell downloads this repository with the data and installs the packages.
 
